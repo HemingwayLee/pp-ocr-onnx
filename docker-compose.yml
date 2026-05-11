@@ -1,0 +1,39 @@
+services:
+
+  # ── Backend (FastAPI + PaddleOCR) ─────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # On Apple-Silicon Macs, PaddlePaddle only ships x86_64 wheels.
+    # Uncomment the next line if you are building on an ARM host:
+    # platform: linux/amd64
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OCR_LANG=japan       # en | ch | japan | korean | french | german | etc.
+      # Expose CORS_ORIGINS when you access the API directly (not through nginx)
+      - CORS_ORIGINS=http://localhost:3000,http://localhost
+    volumes:
+      # Persist downloaded PaddleOCR models across container restarts
+      - ./paddleocr_models:/root/.paddleocr
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      # Give extra time on first start so models can download
+      start_period: 120s
+
+  # ── Frontend (React build served by nginx) ────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
