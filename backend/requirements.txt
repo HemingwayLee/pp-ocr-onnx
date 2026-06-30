@@ -6,3 +6,8 @@ paddlepaddle>=2.6.0,<3.0.0
 opencv-python-headless>=4.9.0
 Pillow>=10.0.0
 numpy>=1.24.0
+
+# ONNX inference
+onnxruntime>=1.17.0
+onnx>=1.13.0
+shapely>=2.0.0

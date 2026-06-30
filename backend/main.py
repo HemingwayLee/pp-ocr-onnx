@@ -9,22 +9,33 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from ocr_service import OCRService
+from onnx_ocr_service import OnnxOCRService
 
 logger = logging.getLogger("uvicorn.error")
 ocr_service: OCRService
+onnx_ocr_service: OnnxOCRService | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global ocr_service
+    global ocr_service, onnx_ocr_service
     lang = os.getenv("OCR_LANG", "en")
+
     logger.info("Initialising OCRService (lang=%s) …", lang)
     ocr_service = OCRService(lang=lang)
-    # Warm up: trigger model download/load before the first real request
-    logger.info("Warming up models …")
+    logger.info("Warming up PaddleOCR models …")
     dummy = np.zeros((64, 256, 3), dtype=np.uint8)
     ocr_service.run_ocr(dummy)
-    logger.info("Models ready.")
+    logger.info("PaddleOCR models ready.")
+
+    onnx_lang = os.getenv("ONNX_LANG", "japan")
+    try:
+        logger.info("Initialising OnnxOCRService (lang=%s) …", onnx_lang)
+        onnx_ocr_service = OnnxOCRService(lang=onnx_lang)
+        logger.info("ONNX models ready.")
+    except Exception as exc:
+        logger.warning("OnnxOCRService failed to load — ONNX endpoints will return 503: %s", exc)
+
     yield
 
 
@@ -80,6 +91,26 @@ async def segm_ocr(file: UploadFile = File(...)) -> dict[str, Any]:
     """Text detection + recognition — returns texts, boxes, and annotated image."""
     img = await _decode_image(file)
     return ocr_service.run_segm_ocr(img)
+
+
+def _require_onnx() -> OnnxOCRService:
+    if onnx_ocr_service is None:
+        raise HTTPException(status_code=503, detail="ONNX/TF models not available")
+    return onnx_ocr_service
+
+
+@app.post("/api/onnx/segm")
+async def onnx_segm(file: UploadFile = File(...)) -> dict[str, Any]:
+    """ONNX/TF text detection — returns bounding boxes and annotated image."""
+    img = await _decode_image(file)
+    return _require_onnx().run_segm(img)
+
+
+@app.post("/api/onnx/segm-ocr")
+async def onnx_segm_ocr(file: UploadFile = File(...)) -> dict[str, Any]:
+    """ONNX/TF detection + recognition — returns texts, boxes, and annotated image."""
+    img = await _decode_image(file)
+    return _require_onnx().run_segm_ocr(img)
 
 
 if __name__ == "__main__":

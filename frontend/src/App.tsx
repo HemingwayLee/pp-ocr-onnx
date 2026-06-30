@@ -15,6 +15,7 @@ import DocumentScannerIcon from "@mui/icons-material/DocumentScanner";
 import OCRTab from "./components/OCRTab";
 import SegmTab from "./components/SegmTab";
 import SegmOCRTab from "./components/SegmOCRTab";
+import OnnxTab from "./components/OnnxTab";
 
 const theme = createTheme({
   palette: {
@@ -65,6 +66,7 @@ export default function App() {
             <Tab label="Text Recognition (OCR)" />
             <Tab label="Text Detection (Segm)" />
             <Tab label="Detection + Recognition" />
+            <Tab label="ONNX / TensorFlow" />
           </Tabs>
         </Box>
 
@@ -76,6 +78,9 @@ export default function App() {
         </TabPanel>
         <TabPanel value={tab} index={2}>
           <SegmOCRTab />
+        </TabPanel>
+        <TabPanel value={tab} index={3}>
+          <OnnxTab />
         </TabPanel>
       </Container>
     </ThemeProvider>
