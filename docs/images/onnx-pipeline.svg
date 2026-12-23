@@ -28,7 +28,7 @@
   <!-- Lane 2 -->
   <rect x="20" y="198" width="900" height="214" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="36" y="222" font-size="14" font-weight="700" fill="#334155">② Inference at run time</text>
-  <text x="212" y="222" font-size="12.5" fill="#64748b">backend/onnx_ocr_service.py (onnxruntime, no PaddlePaddle)</text>
+  <text x="212" y="222" font-size="12.5" fill="#64748b">backend/pipeline.py + onnx_ocr_service.py (tf_ocr_service.py runs the same steps on TensorFlow)</text>
 
   <g font-size="12" text-anchor="middle">
     <!-- row a -->
@@ -47,6 +47,9 @@
     <text x="830" y="263" font-weight="700" fill="#0f172a">Crop regions</text>
     <text x="830" y="282" fill="#334155">perspective warp</text>
     <!-- row b -->
+    <rect x="760" y="320" width="140" height="56" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text x="830" y="343" font-weight="700" fill="#1e3a8a">cls.onnx</text>
+    <text x="830" y="362" fill="#1e3a8a">→ upside down?</text>
     <rect x="540" y="320" width="190" height="56" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
     <text x="635" y="343" font-weight="700" fill="#1e3a8a">rec.onnx</text>
     <text x="635" y="362" fill="#1e3a8a">→ per-step char probs</text>
@@ -62,7 +65,8 @@
     <line x1="340" y1="268" x2="368" y2="268" marker-end="url(#a)"/>
     <line x1="510" y1="268" x2="538" y2="268" marker-end="url(#a)"/>
     <line x1="730" y1="268" x2="758" y2="268" marker-end="url(#a)"/>
-    <path d="M830,296 L830,348 L732,348" marker-end="url(#a)"/>
+    <line x1="830" y1="296" x2="830" y2="318" marker-end="url(#a)"/>
+    <line x1="760" y1="348" x2="732" y2="348" marker-end="url(#a)"/>
     <line x1="540" y1="348" x2="512" y2="348" marker-end="url(#a)"/>
     <line x1="300" y1="348" x2="272" y2="348" marker-end="url(#a)"/>
   </g>
@@ -70,7 +74,7 @@
   <!-- legend -->
   <g font-size="12" fill="#334155">
     <rect x="40" y="388" width="16" height="12" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-    <text x="62" y="399">inside the ONNX file (run by onnxruntime)</text>
+    <text x="62" y="399">neural network (run by onnxruntime)</text>
     <rect x="330" y="388" width="16" height="12" rx="3" fill="#f1f5f9" stroke="#64748b"/>
     <text x="352" y="399">not in the model: hand-written NumPy / OpenCV code</text>
   </g>

@@ -1,0 +1,5 @@
+# For convert_to_tf.py. Use a separate environment from requirements.txt:
+# the Paddle converter needs much older packages.
+tensorflow>=2.16
+onnx>=1.14.0
+onnxruntime>=1.17.0

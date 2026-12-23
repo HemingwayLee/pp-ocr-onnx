@@ -50,7 +50,7 @@ export default function App() {
         <Toolbar>
           <DocumentScannerIcon sx={{ mr: 1.5 }} />
           <Typography variant="h6" component="div" fontWeight={700} letterSpacing={0.5}>
-            PaddleOCR Demo
+            PP-OCR Demo
           </Typography>
         </Toolbar>
       </AppBar>
@@ -66,7 +66,7 @@ export default function App() {
             <Tab label="Text Recognition (OCR)" />
             <Tab label="Text Detection (Segm)" />
             <Tab label="Detection + Recognition" />
-            <Tab label="ONNX / TensorFlow" />
+            <Tab label="ONNX" />
           </Tabs>
         </Box>
 

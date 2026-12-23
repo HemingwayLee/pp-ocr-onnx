@@ -2,11 +2,13 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# System libs required by opencv-python-headless and PaddlePaddle
+# System libs required by opencv-python-headless and TensorFlow, plus a font
+# with Japanese glyphs for the labels on annotated images
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1 \
         libglib2.0-0 \
         libgomp1 \
+        fonts-noto-cjk \
         curl \
     && rm -rf /var/lib/apt/lists/*
 

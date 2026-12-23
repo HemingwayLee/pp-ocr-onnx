@@ -8,29 +8,28 @@ import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from ocr_service import OCRService
 from onnx_ocr_service import OnnxOCRService
+from tf_ocr_service import TFOCRService
 
 logger = logging.getLogger("uvicorn.error")
-ocr_service: OCRService
+tf_ocr_service: TFOCRService
 onnx_ocr_service: OnnxOCRService | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global ocr_service, onnx_ocr_service
-    lang = os.getenv("OCR_LANG", "en")
+    global tf_ocr_service, onnx_ocr_service
 
-    logger.info("Initialising OCRService (lang=%s) …", lang)
-    ocr_service = OCRService(lang=lang)
-    logger.info("Warming up PaddleOCR models …")
-    dummy = np.zeros((64, 256, 3), dtype=np.uint8)
-    ocr_service.run_ocr(dummy)
-    logger.info("PaddleOCR models ready.")
+    lang = os.getenv("OCR_LANG", "japan")
+    logger.info("Loading TensorFlow models (lang=%s) …", lang)
+    tf_ocr_service = TFOCRService(lang=lang)
+    # The first call is slow while TensorFlow optimizes the graphs
+    tf_ocr_service.warm_up()
+    logger.info("TensorFlow models ready.")
 
-    onnx_lang = os.getenv("ONNX_LANG", "japan")
+    onnx_lang = os.getenv("ONNX_LANG", lang)
     try:
-        logger.info("Initialising OnnxOCRService (lang=%s) …", onnx_lang)
+        logger.info("Loading ONNX models (lang=%s) …", onnx_lang)
         onnx_ocr_service = OnnxOCRService(lang=onnx_lang)
         logger.info("ONNX models ready.")
     except Exception as exc:
@@ -39,7 +38,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="PaddleOCR Demo API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="PP-OCR Demo API", version="2.0.0", lifespan=lifespan)
 
 # CORS_ORIGINS env var lets you override allowed origins at deploy time.
 # Defaults to localhost:3000 (Vite dev server).
@@ -75,7 +74,7 @@ async def health() -> dict[str, str]:
 async def ocr(file: UploadFile = File(...)) -> dict[str, Any]:
     """Text recognition — returns list of detected texts with confidence scores."""
     img = await _decode_image(file)
-    texts = ocr_service.run_ocr(img)
+    texts = tf_ocr_service.run_ocr(img)
     return {"texts": texts}
 
 
@@ -83,32 +82,32 @@ async def ocr(file: UploadFile = File(...)) -> dict[str, Any]:
 async def segm(file: UploadFile = File(...)) -> dict[str, Any]:
     """Text detection — returns bounding boxes and annotated image (base64 JPEG)."""
     img = await _decode_image(file)
-    return ocr_service.run_segm(img)
+    return tf_ocr_service.run_segm(img)
 
 
 @app.post("/api/segm-ocr")
 async def segm_ocr(file: UploadFile = File(...)) -> dict[str, Any]:
     """Text detection + recognition — returns texts, boxes, and annotated image."""
     img = await _decode_image(file)
-    return ocr_service.run_segm_ocr(img)
+    return tf_ocr_service.run_segm_ocr(img)
 
 
 def _require_onnx() -> OnnxOCRService:
     if onnx_ocr_service is None:
-        raise HTTPException(status_code=503, detail="ONNX/TF models not available")
+        raise HTTPException(status_code=503, detail="ONNX models not available")
     return onnx_ocr_service
 
 
 @app.post("/api/onnx/segm")
 async def onnx_segm(file: UploadFile = File(...)) -> dict[str, Any]:
-    """ONNX/TF text detection — returns bounding boxes and annotated image."""
+    """ONNX text detection — returns bounding boxes and annotated image."""
     img = await _decode_image(file)
     return _require_onnx().run_segm(img)
 
 
 @app.post("/api/onnx/segm-ocr")
 async def onnx_segm_ocr(file: UploadFile = File(...)) -> dict[str, Any]:
-    """ONNX/TF detection + recognition — returns texts, boxes, and annotated image."""
+    """ONNX detection + recognition — returns texts, boxes, and annotated image."""
     img = await _decode_image(file)
     return _require_onnx().run_segm_ocr(img)
 

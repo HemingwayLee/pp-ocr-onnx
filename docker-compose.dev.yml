@@ -10,20 +10,17 @@
 
 services:
 
-  # ── Backend (FastAPI + PaddleOCR, uvicorn --reload) ───────────────────────
+  # ── Backend (FastAPI + TensorFlow + ONNX Runtime, uvicorn --reload) ─────
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    # On Apple-Silicon Macs, PaddlePaddle only ships x86_64 wheels.
-    # Uncomment the next line if you are building on an ARM host:
-    # platform: linux/amd64
     command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app"]
     ports:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
-      - OCR_LANG=japan       # en | ch | japan | korean | french | german | etc.
+      - OCR_LANG=japan       # needs tf_models/<lang>, onnx_models/<lang> and backend/dicts/<lang>_dict.txt
       - CORS_ORIGINS=http://localhost:3000
       # File-change events don't always cross the Docker Desktop bind mount;
       # polling makes reload reliable on macOS/Windows hosts.
@@ -31,10 +28,9 @@ services:
     volumes:
       # Live source code (overrides the copy baked into the image)
       - ./backend:/app
-      # onnx_ocr_service.py looks for <project_root>/onnx_models, i.e. /onnx_models
-      - ./onnx_models:/onnx_models
-      # Persist downloaded PaddleOCR models across container restarts
-      - ./paddleocr_models:/root/.paddleocr
+      # The services look for models in <project_root>, i.e. / in the container
+      - ./tf_models:/tf_models:ro
+      - ./onnx_models:/onnx_models:ro
 
   # ── Frontend (Vite dev server with HMR) ───────────────────────────────────
   frontend:

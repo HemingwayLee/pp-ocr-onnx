@@ -42,6 +42,6 @@ export const runOCR = (file: File) => postImage<OCRResponse>("/ocr", file);
 export const runSegm = (file: File) => postImage<SegmResponse>("/segm", file);
 export const runSegmOCR = (file: File) => postImage<SegmOCRResponse>("/segm-ocr", file);
 
-// ONNX / TensorFlow endpoints
+// ONNX Runtime endpoints (the ones above use TensorFlow)
 export const runOnnxSegm = (file: File) => postImage<SegmResponse>("/onnx/segm", file);
 export const runOnnxSegmOCR = (file: File) => postImage<SegmOCRResponse>("/onnx/segm-ocr", file);

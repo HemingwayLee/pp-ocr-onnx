@@ -1,5 +1,80 @@
 # pp-ocr-onnx
 
+Japanese OCR with the PP-OCR models, running on two interchangeable engines.
+The backend needs neither PaddlePaddle nor the `paddleocr` package.
+
+| Engine | Endpoints | Models | Code |
+|---|---|---|---|
+| TensorFlow | `/api/ocr`, `/api/segm`, `/api/segm-ocr` | `tf_models/` | `backend/tf_ocr_service.py` |
+| ONNX Runtime | `/api/onnx/segm`, `/api/onnx/segm-ocr` | `onnx_models/` | `backend/onnx_ocr_service.py` |
+
+Both engines share `backend/pipeline.py`, which does everything around the
+networks. Start the full stack with:
+
+```bash
+docker compose -f docker-compose.dev.yml up --build
+```
+
+## PP-OCR models
+
+[PP-OCR](https://github.com/PaddlePaddle/PaddleOCR) is the OCR model family
+from PaddleOCR. It isn't a single model, but a pipeline of up to three small
+ones:
+
+| Stage | What it does | Source model in this project |
+|---|---|---|
+| Detection (`det`) | Finds text regions in the image, using the DB (Differentiable Binarization) algorithm | `Multilingual_PP-OCRv3_det_infer` |
+| Angle classification (`cls`) | Detects text lines that are upside down (0° or 180°) | `ch_ppocr_mobile_v2.0_cls_infer` |
+| Recognition (`rec`) | Reads the characters in each cropped text line, decoded with CTC | `japan_PP-OCRv4_rec_infer` |
+
+Recognition models are specific to a language or script. The detection model
+here is multilingual, and the angle classifier is shared by all languages. That
+is why the three models come from different PP-OCR versions.
+
+### Where the models are stored
+
+All model files are stored in this repository, in three folders:
+
+```
+pp-ocr-onnx/
+├── tf_models/japan/                               # TensorFlow SavedModels
+│   ├── det/                                       # 4.8 MB
+│   ├── rec/                                       # 19 MB
+│   └── cls/                                       # 1.2 MB
+├── onnx_models/japan/                             # ONNX models
+│   ├── det.onnx                                   # 2.3 MB
+│   ├── rec.onnx                                   # 9.3 MB
+│   └── cls.onnx                                   # 569 KB
+└── paddleocr_models/whl/                          # original Paddle models
+    ├── det/ml/Multilingual_PP-OCRv3_det_infer/
+    ├── rec/japan/japan_PP-OCRv4_rec_infer/
+    └── cls/ch_ppocr_mobile_v2.0_cls_infer/
+```
+
+The Paddle models are only the source for conversion; the backend doesn't read
+them. Each of their folders contains:
+
+| File | Contents |
+|---|---|
+| `inference.pdmodel` | Network graph |
+| `inference.pdiparams` | Weights |
+| `inference.pdiparams.info` | Extra parameter metadata, not needed for conversion |
+
+### PaddleOCR's default download folders
+
+Outside this project, PaddleOCR downloads models to a cache in your home folder:
+
+| PaddleOCR version | Cache folder |
+|---|---|
+| 2.x | `~/.paddleocr/` |
+| 3.x | `~/.paddlex/official_models/` |
+
+`paddleocr_models/` has the same layout as the 2.x cache. This project doesn't
+use either cache at run time.
+
+To convert the models again or add a language, see
+[scripts/README.md](scripts/README.md).
+
 ## About the ONNX format
 
 [ONNX](https://onnx.ai) (Open Neural Network Exchange) is an open,
@@ -62,21 +137,22 @@ Paddle inference format (see `paddleocr_models/`).
 `scripts/convert_to_onnx.py` converts them to ONNX with `paddle2onnx` and
 writes the results to `onnx_models/<lang>/{det,cls,rec}.onnx`:
 
-![Pipeline: offline conversion with paddle2onnx, then run-time inference where only det.onnx and rec.onnx run inside onnxruntime](docs/images/onnx-pipeline.svg)
+![Pipeline: offline conversion with paddle2onnx, then run-time inference where det.onnx, cls.onnx and rec.onnx run inside onnxruntime](docs/images/onnx-pipeline.svg)
 
-`backend/onnx_ocr_service.py` then runs these files with `onnxruntime`, so the
-inference path doesn't need PaddlePaddle.
+`backend/onnx_ocr_service.py` then runs these files with `onnxruntime`.
+`scripts/convert_to_tf.py` also converts them to the TensorFlow SavedModels
+that `backend/tf_ocr_service.py` runs.
 
-An ONNX file contains only the neural network. The pipeline steps around it
-are not part of the model, so the service implements them itself in NumPy and
-OpenCV:
+The model files contain only the neural networks. The steps around them are
+implemented in `backend/pipeline.py` with NumPy and OpenCV:
 
-- Image resizing and normalization (pre-processing)
+- Resizing, padding and normalizing the image (pre-processing)
 - DB post-processing: thresholding the probability map, finding box contours
   and unclipping them
-- Cropping each text region
+- Cropping each text line, and turning it if it is vertical or upside down
 - CTC decoding of the recognition output into characters, using the character
   dictionary
 
-The character dictionary is currently read from the installed `paddleocr`
-package. That is the one remaining Paddle-side dependency of the ONNX path.
+The dictionary, `backend/dicts/japan_dict.txt`, is copied from PaddleOCR 2.7.3
+(Apache License 2.0). Its line order must match the recognition model's output
+classes, so don't edit it.
