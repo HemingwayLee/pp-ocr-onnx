@@ -41,8 +41,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="PP-OCR Demo API", version="2.0.0", lifespan=lifespan)
 
 # CORS_ORIGINS env var lets you override allowed origins at deploy time.
-# Defaults to localhost:3000 (Vite dev server).
-_raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000")
+# Defaults to localhost:3333 (Vite dev server).
+_raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:3333")
 _origins = [o.strip() for o in _raw_origins.split(",") if o.strip()]
 
 app.add_middleware(
@@ -70,6 +70,18 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/engines")
+async def engines() -> dict[str, dict[str, Any]]:
+    """Which OCR engines can be used, and the language each one reads."""
+    return {
+        "tensorflow": {"available": True, "lang": tf_ocr_service.lang},
+        "onnx": {
+            "available": onnx_ocr_service is not None,
+            "lang": onnx_ocr_service.lang if onnx_ocr_service else None,
+        },
+    }
+
+
 @app.post("/api/ocr")
 async def ocr(file: UploadFile = File(...)) -> dict[str, Any]:
     """Text recognition — returns list of detected texts with confidence scores."""
@@ -79,17 +91,17 @@ async def ocr(file: UploadFile = File(...)) -> dict[str, Any]:
 
 
 @app.post("/api/segm")
-async def segm(file: UploadFile = File(...)) -> dict[str, Any]:
+async def segm(file: UploadFile = File(...), annotate: bool = True) -> dict[str, Any]:
     """Text detection — returns bounding boxes and annotated image (base64 JPEG)."""
     img = await _decode_image(file)
-    return tf_ocr_service.run_segm(img)
+    return tf_ocr_service.run_segm(img, annotate=annotate)
 
 
 @app.post("/api/segm-ocr")
-async def segm_ocr(file: UploadFile = File(...)) -> dict[str, Any]:
+async def segm_ocr(file: UploadFile = File(...), annotate: bool = True) -> dict[str, Any]:
     """Text detection + recognition — returns texts, boxes, and annotated image."""
     img = await _decode_image(file)
-    return tf_ocr_service.run_segm_ocr(img)
+    return tf_ocr_service.run_segm_ocr(img, annotate=annotate)
 
 
 def _require_onnx() -> OnnxOCRService:
@@ -99,20 +111,20 @@ def _require_onnx() -> OnnxOCRService:
 
 
 @app.post("/api/onnx/segm")
-async def onnx_segm(file: UploadFile = File(...)) -> dict[str, Any]:
+async def onnx_segm(file: UploadFile = File(...), annotate: bool = True) -> dict[str, Any]:
     """ONNX text detection — returns bounding boxes and annotated image."""
     img = await _decode_image(file)
-    return _require_onnx().run_segm(img)
+    return _require_onnx().run_segm(img, annotate=annotate)
 
 
 @app.post("/api/onnx/segm-ocr")
-async def onnx_segm_ocr(file: UploadFile = File(...)) -> dict[str, Any]:
+async def onnx_segm_ocr(file: UploadFile = File(...), annotate: bool = True) -> dict[str, Any]:
     """ONNX detection + recognition — returns texts, boxes, and annotated image."""
     img = await _decode_image(file)
-    return _require_onnx().run_segm_ocr(img)
+    return _require_onnx().run_segm_ocr(img, annotate=annotate)
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8123, reload=True)

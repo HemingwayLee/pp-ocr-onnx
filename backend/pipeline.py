@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import io
+import time
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,7 @@ class OCRPipeline(ABC):
     BATCH_SIZE = 6
 
     def __init__(self, lang: str) -> None:
+        self.lang = lang
         self._chars = load_characters(lang)
         self._font = _load_font()
 
@@ -223,17 +225,18 @@ class OCRPipeline(ABC):
         text = "".join(self._chars[i] for i in best[keep])
         return text, float(steps.max(axis=-1)[keep].mean())
 
-    def _read(self, image: np.ndarray) -> list[dict[str, Any]]:
-        """Full pipeline: detected lines with their text and confidence."""
+    def _read(self, image: np.ndarray) -> tuple[list[dict[str, Any]], int]:
+        """Full pipeline: the readable lines, and how many were too unclear."""
         boxes = self._detect(image)
         if not boxes:
-            return []
+            return [], 0
         crops = self._fix_upside_down([self._crop(image, box) for box in boxes])
-        return [
+        items = [
             {"box": box.tolist(), "text": text, "confidence": round(confidence, 4)}
             for box, (text, confidence) in zip(boxes, self._recognize(crops))
             if confidence >= self.REC_MIN_CONFIDENCE
         ]
+        return items, len(boxes) - len(items)
 
     # ── Annotated image ─────────────────────────────────────────────────────
 
@@ -261,23 +264,34 @@ class OCRPipeline(ABC):
         """Detection + recognition; returns texts only."""
         return [
             {"text": item["text"], "confidence": item["confidence"]}
-            for item in self._read(image)
+            for item in self._read(image)[0]
         ]
 
-    def run_segm(self, image: np.ndarray) -> dict[str, Any]:
-        """Detection only; returns boxes and an annotated image."""
+    def run_segm(self, image: np.ndarray, annotate: bool = True) -> dict[str, Any]:
+        """Detection only; returns boxes and, optionally, an annotated image."""
+        start = time.perf_counter()
         boxes = [box.tolist() for box in self._detect(image)]
+        elapsed_ms = round((time.perf_counter() - start) * 1000)
         return {
             "count": len(boxes),
             "boxes": boxes,
-            "annotated_image": self._annotate(image, [{"box": b} for b in boxes]),
+            "elapsed_ms": elapsed_ms,
+            "annotated_image": (
+                self._annotate(image, [{"box": b} for b in boxes]) if annotate else None
+            ),
         }
 
-    def run_segm_ocr(self, image: np.ndarray) -> dict[str, Any]:
-        """Detection + recognition; returns texts, boxes and an annotated image."""
-        items = self._read(image)
+    def run_segm_ocr(self, image: np.ndarray, annotate: bool = True) -> dict[str, Any]:
+        """Detection + recognition; returns texts, boxes and, optionally, an
+        annotated image. `hidden_count` is the number of detected lines left out
+        because their confidence was below REC_MIN_CONFIDENCE."""
+        start = time.perf_counter()
+        items, hidden_count = self._read(image)
+        elapsed_ms = round((time.perf_counter() - start) * 1000)
         return {
             "count": len(items),
             "results": items,
-            "annotated_image": self._annotate(image, items),
+            "hidden_count": hidden_count,
+            "elapsed_ms": elapsed_ms,
+            "annotated_image": self._annotate(image, items) if annotate else None,
         }

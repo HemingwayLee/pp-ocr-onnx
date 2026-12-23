@@ -8,12 +8,12 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
-      port: 3000,
+      port: 3333,
       // Bind-mounted files in Docker may not emit change events; poll instead
       watch: env.VITE_USE_POLLING === "true" ? { usePolling: true, interval: 300 } : undefined,
       proxy: {
         "/api": {
-          target: env.VITE_PROXY_TARGET || "http://localhost:8000",
+          target: env.VITE_PROXY_TARGET || "http://localhost:8123",
           changeOrigin: true,
         },
       },

@@ -8,6 +8,10 @@ The backend needs neither PaddlePaddle nor the `paddleocr` package.
 | TensorFlow | `/api/ocr`, `/api/segm`, `/api/segm-ocr` | `tf_models/` | `backend/tf_ocr_service.py` |
 | ONNX Runtime | `/api/onnx/segm`, `/api/onnx/segm-ocr` | `onnx_models/` | `backend/onnx_ocr_service.py` |
 
+`/api/engines` lists the available engines and their language. The `segm`
+endpoints also return a JPEG with the boxes drawn on it; add `?annotate=false`
+to skip it.
+
 Both engines share `backend/pipeline.py`, which does everything around the
 networks. Start the full stack with:
 
