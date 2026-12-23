@@ -1,0 +1,58 @@
+# Development stack with hot reloading for both services.
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#
+#   Frontend (Vite dev server, HMR): http://localhost:3000
+#   Backend  (FastAPI, auto-reload):  http://localhost:8000  (docs at /docs)
+#
+# Source directories are bind-mounted, so edits on the host take effect
+# without rebuilding. Rebuild only when backend/requirements.txt changes.
+
+services:
+
+  # ── Backend (FastAPI + PaddleOCR, uvicorn --reload) ───────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    # On Apple-Silicon Macs, PaddlePaddle only ships x86_64 wheels.
+    # Uncomment the next line if you are building on an ARM host:
+    # platform: linux/amd64
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app"]
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OCR_LANG=japan       # en | ch | japan | korean | french | german | etc.
+      - CORS_ORIGINS=http://localhost:3000
+      # File-change events don't always cross the Docker Desktop bind mount;
+      # polling makes reload reliable on macOS/Windows hosts.
+      - WATCHFILES_FORCE_POLLING=true
+    volumes:
+      # Live source code (overrides the copy baked into the image)
+      - ./backend:/app
+      # onnx_ocr_service.py looks for <project_root>/onnx_models, i.e. /onnx_models
+      - ./onnx_models:/onnx_models
+      # Persist downloaded PaddleOCR models across container restarts
+      - ./paddleocr_models:/root/.paddleocr
+
+  # ── Frontend (Vite dev server with HMR) ───────────────────────────────────
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 3000"
+    ports:
+      - "3000:3000"
+    environment:
+      # Vite proxies /api to the backend container instead of localhost
+      - VITE_PROXY_TARGET=http://backend:8000
+      - VITE_USE_POLLING=true
+    volumes:
+      - ./frontend:/app
+      # Keep the container's Linux node_modules separate from the host's
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  frontend_node_modules:

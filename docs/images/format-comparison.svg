@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="440" viewBox="0 0 920 440" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="920" height="440" rx="12" fill="#ffffff"/>
+  <text x="460" y="34" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">What's on disk: four ways to save the same kind of model</text>
+
+  <!-- column template: x, color -->
+  <!-- ONNX -->
+  <g>
+    <rect x="20" y="56" width="212" height="364" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="20" y="56" width="212" height="52" rx="10" fill="#2563eb"/><rect x="20" y="90" width="212" height="18" fill="#2563eb"/>
+    <text x="126" y="80" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">ONNX</text>
+    <text x="126" y="99" text-anchor="middle" font-size="12" fill="#dbeafe">open standard (LF AI &amp; Data)</text>
+    <g font-family="Menlo, Consolas, monospace" font-size="12" fill="#0f172a">
+      <text x="36" y="138">model.onnx</text>
+      <text x="48" y="158" fill="#64748b">graph + weights</text>
+      <text x="48" y="176" fill="#64748b">(protobuf)</text>
+    </g>
+  </g>
+  <!-- PyTorch -->
+  <g>
+    <rect x="244" y="56" width="212" height="364" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+    <rect x="244" y="56" width="212" height="52" rx="10" fill="#dc2626"/><rect x="244" y="90" width="212" height="18" fill="#dc2626"/>
+    <text x="350" y="80" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">PyTorch</text>
+    <text x="350" y="99" text-anchor="middle" font-size="12" fill="#fee2e2">.pt / .pth</text>
+    <g font-family="Menlo, Consolas, monospace" font-size="12" fill="#0f172a">
+      <text x="260" y="138">model.pt</text>
+      <text x="272" y="158" fill="#64748b">weights only</text>
+      <text x="272" y="176" fill="#64748b">(pickled state_dict)</text>
+      <text x="260" y="200">model.py</text>
+      <text x="272" y="220" fill="#64748b">class that defines</text>
+      <text x="272" y="238" fill="#64748b">the graph (code)</text>
+    </g>
+  </g>
+  <!-- TensorFlow -->
+  <g>
+    <rect x="468" y="56" width="212" height="364" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <rect x="468" y="56" width="212" height="52" rx="10" fill="#ea580c"/><rect x="468" y="90" width="212" height="18" fill="#ea580c"/>
+    <text x="574" y="80" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">TensorFlow</text>
+    <text x="574" y="99" text-anchor="middle" font-size="12" fill="#ffedd5">SavedModel (also .h5 / .tflite)</text>
+    <g font-family="Menlo, Consolas, monospace" font-size="12" fill="#0f172a">
+      <text x="484" y="138">saved_model/</text>
+      <text x="484" y="158">├ saved_model.pb</text>
+      <text x="484" y="176">├ variables/</text>
+      <text x="484" y="194">│ ├ variables.data-*</text>
+      <text x="484" y="212">│ └ variables.index</text>
+      <text x="484" y="230">└ assets/</text>
+    </g>
+  </g>
+  <!-- Paddle -->
+  <g>
+    <rect x="692" y="56" width="208" height="364" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+    <rect x="692" y="56" width="208" height="52" rx="10" fill="#0d9488"/><rect x="692" y="90" width="208" height="18" fill="#0d9488"/>
+    <text x="796" y="80" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">PaddlePaddle (PP-OCR)</text>
+    <text x="796" y="99" text-anchor="middle" font-size="12" fill="#ccfbf1">inference model, 2.x</text>
+    <g font-family="Menlo, Consolas, monospace" font-size="12" fill="#0f172a">
+      <text x="706" y="138">*_infer/</text>
+      <text x="706" y="158">├ inference.pdmodel</text>
+      <text x="706" y="176">├ inference.pdiparams</text>
+      <text x="706" y="194">└ ….pdiparams.info</text>
+      <text x="718" y="214" fill="#64748b">.pdmodel = graph</text>
+      <text x="718" y="230" fill="#64748b">.pdiparams = weights</text>
+      <text x="718" y="248" fill="#64748b">(3.x: inference.json)</text>
+    </g>
+  </g>
+
+  <!-- comparison rows -->
+  <g font-size="12.5">
+    <line x1="32" y1="262" x2="888" y2="262" stroke="#e2e8f0"/>
+    <g fill="#0f172a">
+      <text x="36" y="286" font-weight="700">Graph stored?</text>
+      <text x="36" y="306">✅ in the file</text>
+      <text x="260" y="286" font-weight="700">Graph stored?</text>
+      <text x="260" y="306">❌ in Python code</text>
+      <text x="260" y="324" fill="#64748b">(✅ if TorchScript)</text>
+      <text x="484" y="286" font-weight="700">Graph stored?</text>
+      <text x="484" y="306">✅ saved_model.pb</text>
+      <text x="706" y="286" font-weight="700">Graph stored?</text>
+      <text x="706" y="306">✅ .pdmodel</text>
+    </g>
+    <line x1="32" y1="338" x2="888" y2="338" stroke="#e2e8f0"/>
+    <g fill="#0f172a">
+      <text x="36" y="362" font-weight="700">Runs on</text>
+      <text x="36" y="382">ONNX Runtime, TensorRT,</text>
+      <text x="36" y="400">OpenVINO, … (any vendor)</text>
+      <text x="260" y="362" font-weight="700">Runs on</text>
+      <text x="260" y="382">PyTorch / LibTorch</text>
+      <text x="484" y="362" font-weight="700">Runs on</text>
+      <text x="484" y="382">TensorFlow / TF Serving,</text>
+      <text x="484" y="400">TF Lite (.tflite)</text>
+      <text x="706" y="362" font-weight="700">Runs on</text>
+      <text x="706" y="382">PaddlePaddle /</text>
+      <text x="706" y="400">Paddle Inference</text>
+    </g>
+  </g>
+</svg>
